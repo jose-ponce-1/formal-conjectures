@@ -322,6 +322,59 @@ theorem checkBelow_eight : checkBelow 8 = true := by
 theorem erdos_475.variants.primes_below_eight : ∀ p : ℕ, p < 8 → Nat.Prime p → ModulusStatement p :=
   (checkBelow_iff 8).mp checkBelow_eight
 
+/--
+Graham's rearrangement conjecture holds for all sufficiently large primes $p$:
+Bedert and Kravitz (`arXiv:2409.07403`, small sets), Pham and Sauermann (`arXiv:2602.15797`,
+intermediate sets, formalized in `PALOMAR-2026-10-02-000001`), Bedert–Bucić–Kravitz–Montgomery–Müyesser
+(`arXiv:2508.18254`, large sets), and Müyesser–Pokrovskiy (`arXiv:2204.09666`, very large sets).
+-/
+@[category research solved, AMS 5 11]
+theorem erdos_475.variants.eventually : EventuallyStatement := by
+  sorry
+
+/--
+Kravitz (`arXiv:2407.01835`) proved via Dirichlet box rectification to $\mathbb{Z} \setminus \{0\}$
+that every subset $A \subseteq \mathbb{F}_p \setminus \{0\}$ with $|A|^{|A|} < p$ admits a valid
+ordering.
+-/
+@[category research solved, AMS 5 11]
+theorem erdos_475.variants.card_pow_lt :
+    ∀ (p : ℕ), p.Prime → ∀ A : Finset (ZMod p), (0 : ZMod p) ∉ A → A.card ^ A.card < p →
+      ∃ l : List (ZMod p), IsValidOrdering A l := by
+  sorry
+
+/--
+Every subset $A \subseteq (\mathbb{Z}/p\mathbb{Z}) \setminus \{0\}$ of size at most $5$ admits a
+valid ordering (for all moduli $p : \mathbb{N}$).
+-/
+@[category research solved, AMS 5 11]
+theorem erdos_475.variants.card_le_five :
+    ∀ {p : ℕ} (A : Finset (ZMod p)), (0 : ZMod p) ∉ A → A.card ≤ 5 →
+      ∃ l : List (ZMod p), IsValidOrdering A l := by
+  sorry
+
+/--
+Every subset $A \subseteq \mathbb{F}_p \setminus \{0\}$ with $|A| \ge p - 4$ (formulated as
+$p \le |A| + 4$ to avoid truncated subtraction on small primes, covering both zero-sum and
+non-zero-sum subsets) admits a valid ordering, extending Hicks–Ollis–Schmitt (`arXiv:1809.02684`,
+$|A| \ge p - 3$).
+-/
+@[category research solved, AMS 5 11]
+theorem erdos_475.variants.dense_ge_sub_four :
+    ∀ (p : ℕ), p.Prime → ∀ A : Finset (ZMod p), (0 : ZMod p) ∉ A → p ≤ A.card + 4 →
+      ∃ l : List (ZMod p), IsValidOrdering A l := by
+  sorry
+
+/--
+Every subset of nonzero residues modulo a prime $p < 17$ ($p \in \{2, 3, 5, 7, 11, 13\}$) admits a
+valid ordering.
+-/
+@[category research solved, AMS 5 11]
+theorem erdos_475.variants.primes_below_seventeen :
+    ∀ (p : ℕ), p < 17 → p.Prime → ∀ A : Finset (ZMod p), (0 : ZMod p) ∉ A →
+      ∃ l : List (ZMod p), IsValidOrdering A l := by
+  sorry
+
 /-- A total sum of zero is permitted by the source's exact statement. -/
 @[category test, AMS 5 11]
 theorem zero_total_sum_example :
