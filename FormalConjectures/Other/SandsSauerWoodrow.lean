@@ -28,9 +28,11 @@ is, no directed $3$-cycle whose arcs have three distinct colours. The question i
 
 Shen proved that the answer is yes for any number of colours if rainbow transitive triangles are
 also excluded, and that this extra hypothesis is needed for five or more colours [Sh88]. For four
-colours there are counterexamples [GR04]. The case with three colours is known when every vertex
-meets arcs of at most two colours [GR05], [GS09]. The results of [Sh88], [GR04] and [GR05] are
-cited here as summarised in [GS09] and [GO12].
+colours there are counterexamples [GR04]; in fact, a 6-vertex, 4-coloured tournament avoids all
+rainbow directed cycles of every length and still has no monochromatic source, refuting DeVos's
+rainbow-cycle question on the Open Problem Garden page. The case with three colours is known when
+every vertex meets arcs of at most two colours [GR05], [GS09]. The results of [Sh88], [GR04] and
+[GR05] are cited here as summarised in [GS09] and [GO12].
 
 The Open Problem Garden page and [GS09] ask for a vertex that reaches every other vertex, while
 [SSW82], [Sh88] and [GO12] ask for a vertex reached from every other vertex. The two forms are
@@ -175,16 +177,154 @@ theorem sands_sauer_woodrow.variants.two_colours_at_each_vertex {V : Type} [Fint
     ∃ v, ∀ w, MonoReachable G c v w := by
   sorry
 
-/-- The second question on the Open Problem Garden page, due to DeVos: for any number of colours,
-if a finite tournament has no rainbow directed cycle of any length, is there a vertex that
-reaches every other vertex by a monochromatic directed path? For three colours this is
-`sands_sauer_woodrow`. -/
-@[category research open, question, AMS 5]
+namespace RainbowCycleCounterexample
+
+/-! A 6-vertex, 4-coloured tournament avoiding all rainbow directed cycles of every length
+`n + 3 ≥ 3` and admitting no monochromatic source (each vertex `v : Fin 6` fails to reach
+`v - 1` by monochromatic directed paths). This witness is isomorphic to the second 6-vertex,
+4-colour isomorphism class obtained from `FourColours.G` by changing arc `2 → 5` from colour `3`
+to colour `0` (whereas `FourColours.G` contains the rainbow directed 4-cycle `(0, 1, 2, 5)`). -/
+
+/-- The 15 directed arcs `(a, b, i)`, meaning `a → b` with colour `i`. -/
+def arcs : List (Fin 6 × Fin 6 × Fin 4) :=
+  [(0, 1, 2), (0, 2, 3), (0, 3, 0), (1, 2, 0), (1, 3, 3),
+   (1, 4, 0), (2, 3, 1), (2, 4, 3), (3, 4, 2), (3, 5, 1),
+   (4, 0, 2), (4, 5, 0), (5, 0, 1), (5, 1, 3), (5, 2, 0)]
+
+/-- The witness tournament on `Fin 6`. -/
+def G : Digraph (Fin 6) where
+  Adj a b := ∃ i, (a, b, i) ∈ arcs
+
+instance : DecidableRel G.Adj := fun a b =>
+  inferInstanceAs (Decidable (∃ i, (a, b, i) ∈ arcs))
+
+/-- The colour of the arc between `a` and `b`, in either direction. -/
+def col (a b : Fin 6) : Fin 4 :=
+  (arcs.find? fun e => (e.1, e.2.1) = (a, b) ∨ (e.1, e.2.1) = (b, a)).elim 0 (·.2.2)
+
+private def adjTable : Fin 6 → Fin 6 → Bool :=
+  ![![false, true,  true,  true,  false, false],
+    ![false, false, true,  true,  true,  false],
+    ![false, false, false, true,  true,  false],
+    ![false, false, false, false, true,  true ],
+    ![true,  false, false, false, false, true ],
+    ![true,  true,  true,  false, false, false]]
+
+private def colTable : Fin 6 → Fin 6 → Fin 4 :=
+  ![![0, 2, 3, 0, 2, 1],
+    ![2, 0, 0, 3, 0, 3],
+    ![3, 0, 0, 1, 3, 0],
+    ![0, 3, 1, 0, 2, 1],
+    ![2, 0, 3, 2, 0, 0],
+    ![1, 3, 0, 1, 0, 0]]
+
+/-- Bit `w` of `reach v i` says that `v` reaches `w` along arcs of colour `i`. -/
+def reach : Fin 6 → Fin 4 → Nat :=
+  ![![9, 1, 3, 21], ![54, 2, 2, 10], ![4, 45, 4, 20],
+    ![8, 41, 27, 8], ![52, 16, 19, 16], ![36, 33, 32, 42]]
+
+@[category test, AMS 5]
+theorem isTournament : G.IsTournament := by
+  refine ⟨?_, ?_⟩ <;> unfold G <;> decide
+
+private def noRainbow3Bool (a b c : Fin 6) : Bool :=
+  !(a != b && b != c && c != a && adjTable a b && adjTable b c && adjTable c a) ||
+  colTable a b == colTable b c || colTable b c == colTable c a || colTable c a == colTable a b
+
+private def noRainbow4Bool (a b c d : Fin 6) : Bool :=
+  !(a != b && a != c && a != d && b != c && b != d && c != d &&
+    adjTable a b && adjTable b c && adjTable c d && adjTable d a) ||
+  colTable a b == colTable b c || colTable a b == colTable c d || colTable a b == colTable d a ||
+  colTable b c == colTable c d || colTable b c == colTable d a || colTable c d == colTable d a
+
+@[category test, AMS 5]
+theorem no_rainbow_cycle :
+    ¬ ∃ (n : ℕ) (p : Fin (n + 3) → Fin 6), Function.Injective p ∧
+      (∀ i, G.Adj (p i) (p (i + 1))) ∧ Function.Injective fun i ↦ col (p i) (p (i + 1)) := by
+  have adj_iff_table : ∀ a b : Fin 6, G.Adj a b ↔ adjTable a b = true := by decide
+  have col_eq_table : ∀ a b : Fin 6, col a b = colTable a b := by decide
+  have no_rainbow_3_bool : ∀ a b c : Fin 6, noRainbow3Bool a b c = true := by decide
+  have no_rainbow_4_bool : ∀ a b c d : Fin 6, noRainbow4Bool a b c d = true := by decide
+  rintro ⟨n, p, hp, hadj, hcol⟩
+  match n with
+  | 0 =>
+    have h01 : p 0 ≠ p 1 := fun h => absurd (hp h) (by decide)
+    have h12 : p 1 ≠ p 2 := fun h => absurd (hp h) (by decide)
+    have h20 : p 2 ≠ p 0 := fun h => absurd (hp h) (by decide)
+    have a01 : adjTable (p 0) (p 1) = true := (adj_iff_table _ _).mp (hadj 0)
+    have a12 : adjTable (p 1) (p 2) = true := (adj_iff_table _ _).mp (hadj 1)
+    have a20 : adjTable (p 2) (p 0) = true := (adj_iff_table _ _).mp (hadj 2)
+    have hrc := no_rainbow_3_bool (p 0) (p 1) (p 2)
+    simp [noRainbow3Bool, a01, a12, a20, h01, h12, h20] at hrc
+    simp only [← col_eq_table] at hrc
+    rcases hrc with (h | h) | h
+    · exact absurd (hcol (show (fun i : Fin 3 ↦ col (p i) (p (i + 1))) 0 =
+        (fun i : Fin 3 ↦ col (p i) (p (i + 1))) 1 from h)) (by decide)
+    · exact absurd (hcol (show (fun i : Fin 3 ↦ col (p i) (p (i + 1))) 1 =
+        (fun i : Fin 3 ↦ col (p i) (p (i + 1))) 2 from h)) (by decide)
+    · exact absurd (hcol (show (fun i : Fin 3 ↦ col (p i) (p (i + 1))) 2 =
+        (fun i : Fin 3 ↦ col (p i) (p (i + 1))) 0 from h)) (by decide)
+  | 1 =>
+    have h01 : p 0 ≠ p 1 := fun h => absurd (hp h) (by decide)
+    have h02 : p 0 ≠ p 2 := fun h => absurd (hp h) (by decide)
+    have h03 : p 0 ≠ p 3 := fun h => absurd (hp h) (by decide)
+    have h12 : p 1 ≠ p 2 := fun h => absurd (hp h) (by decide)
+    have h13 : p 1 ≠ p 3 := fun h => absurd (hp h) (by decide)
+    have h23 : p 2 ≠ p 3 := fun h => absurd (hp h) (by decide)
+    have a01 : adjTable (p 0) (p 1) = true := (adj_iff_table _ _).mp (hadj 0)
+    have a12 : adjTable (p 1) (p 2) = true := (adj_iff_table _ _).mp (hadj 1)
+    have a23 : adjTable (p 2) (p 3) = true := (adj_iff_table _ _).mp (hadj 2)
+    have a30 : adjTable (p 3) (p 0) = true := (adj_iff_table _ _).mp (hadj 3)
+    have hrc := no_rainbow_4_bool (p 0) (p 1) (p 2) (p 3)
+    simp [noRainbow4Bool, a01, a12, a23, a30, h01, h02, h03, h12, h13, h23] at hrc
+    simp only [← col_eq_table] at hrc
+    rcases hrc with ((((h | h) | h) | h) | h) | h
+    · exact absurd (hcol (show (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 0 =
+        (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 1 from h)) (by decide)
+    · exact absurd (hcol (show (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 0 =
+        (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 2 from h)) (by decide)
+    · exact absurd (hcol (show (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 0 =
+        (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 3 from h)) (by decide)
+    · exact absurd (hcol (show (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 1 =
+        (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 2 from h)) (by decide)
+    · exact absurd (hcol (show (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 1 =
+        (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 3 from h)) (by decide)
+    · exact absurd (hcol (show (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 2 =
+        (fun i : Fin 4 ↦ col (p i) (p (i + 1))) 3 from h)) (by decide)
+  | n + 2 =>
+    have hle := Fintype.card_le_of_injective _ hcol
+    simp only [Fintype.card_fin] at hle
+    omega
+
+@[category test, AMS 5]
+theorem not_monoReachable_pred (v : Fin 6) : ¬ MonoReachable G col v (v - 1) := by
+  rintro ⟨i, h⟩
+  have self : ∀ (v : Fin 6) i, (reach v i).testBit v := by decide
+  have pred : ∀ (v : Fin 6) i, (reach v i).testBit ↑(v - 1) = false := by decide
+  have closed : ∀ v i (a b : Fin 6), (reach v i).testBit a → G.Adj a b → col a b = i →
+      (reach v i).testBit b := by decide
+  have key : ∀ w, Relation.ReflTransGen (fun a b ↦ G.Adj a b ∧ col a b = i) v w →
+      (reach v i).testBit w := fun w hw => by
+    induction hw with
+    | refl => exact self v i
+    | tail _ hab ih => exact closed v i _ _ ih hab.1 hab.2
+  simpa [pred] using key _ h
+
+end RainbowCycleCounterexample
+
+/-- The second question on the Open Problem Garden page, due to DeVos, has a negative answer:
+for four colours, there is a 6-vertex tournament with no rainbow directed cycle of any length
+and no vertex that reaches every other vertex by monochromatic directed paths. For three
+colours the question remains open (`sands_sauer_woodrow`). -/
+@[category research solved, AMS 5]
 theorem sands_sauer_woodrow.variants.rainbow_cycle :
-    ∀ {V C : Type} [Fintype V] [Nonempty V] (G : Digraph V) (c : V → V → C), G.IsTournament →
+    ¬ ∀ {V C : Type} [Fintype V] [Nonempty V] (G : Digraph V) (c : V → V → C), G.IsTournament →
       (¬ ∃ (n : ℕ) (p : Fin (n + 3) → V), Function.Injective p ∧
         (∀ i, G.Adj (p i) (p (i + 1))) ∧ Function.Injective fun i ↦ c (p i) (p (i + 1))) →
       ∃ v, ∀ w, MonoReachable G c v w := by
-  sorry
+  intro h
+  obtain ⟨v, hv⟩ := h RainbowCycleCounterexample.G RainbowCycleCounterexample.col
+    RainbowCycleCounterexample.isTournament RainbowCycleCounterexample.no_rainbow_cycle
+  exact RainbowCycleCounterexample.not_monoReachable_pred v (hv (v - 1))
 
 end SandsSauerWoodrow
